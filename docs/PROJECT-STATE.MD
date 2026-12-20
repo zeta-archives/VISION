@@ -11,6 +11,10 @@
 ## In Progress
 - Committing Phase 0 documentation to GitHub repository.
 
+## Stack & Delivery
+- **Delivery:** PWA only — no native `.apk`; deployed with `vite-plugin-pwa` (manifest, icons, and service worker) for install and automatic updates.
+- **Agents:** Antigravity + Kilo Code instead of Kiro (Kiro failed to load models).
+
 ## Known Issues / Blockers
 - None yet.
 

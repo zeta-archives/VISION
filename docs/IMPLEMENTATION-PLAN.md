@@ -37,3 +37,4 @@
 - [ ] **Phase 11 — Final QA, Security Audit & Deployment**
   - Goal: End-to-end testing (auth, RLS, 5-user cap, attendance math, responsiveness), production Supabase setup, and Vercel deployment.
   - Done when: Live production app is verified for up to 5 independent users.
+  - Add PWA setup (`vite-plugin-pwa`, web app manifest, app icons, and service worker) and test Android Chrome installation + offline shell loading before final release.
