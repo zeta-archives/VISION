@@ -36,6 +36,7 @@ export function TimetableSection() {
     subjects,
     timetableEntries,
     loadingSemesterData,
+    sectionErrors,
     createTimetableEntry,
     updateTimetableEntry,
     deleteTimetableEntry,
@@ -161,6 +162,15 @@ export function TimetableSection() {
           Add Slot
         </Button>
       </div>
+
+      {sectionErrors.timetable && (
+        <div
+          role="alert"
+          className="vision-glass-row mb-3 border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[13px] text-[var(--vision-error)]"
+        >
+          Could not load timetable: {sectionErrors.timetable}
+        </div>
+      )}
 
       {!activeSemester ? (
         <GlassRow className="text-[13px] text-[var(--vision-text-muted)]">

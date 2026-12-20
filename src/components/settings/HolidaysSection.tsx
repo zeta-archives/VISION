@@ -21,6 +21,7 @@ export function HolidaysSection() {
     activeSemester,
     holidays,
     loadingSemesterData,
+    sectionErrors,
     createHoliday,
     updateHoliday,
     deleteHoliday,
@@ -119,6 +120,15 @@ export function HolidaysSection() {
           Add Holiday
         </Button>
       </div>
+
+      {sectionErrors.holidays && (
+        <div
+          role="alert"
+          className="vision-glass-row mb-3 border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[13px] text-[var(--vision-error)]"
+        >
+          Could not load holidays: {sectionErrors.holidays}
+        </div>
+      )}
 
       {!activeSemester ? (
         <GlassRow className="text-[13px] text-[var(--vision-text-muted)]">

@@ -20,6 +20,7 @@ export function SubjectsSection() {
     activeSemester,
     subjects,
     loadingSemesterData,
+    sectionErrors,
     createSubject,
     updateSubject,
     deleteSubject,
@@ -167,6 +168,15 @@ export function SubjectsSection() {
           Add Subject
         </Button>
       </div>
+
+      {sectionErrors.subjects && (
+        <div
+          role="alert"
+          className="vision-glass-row mb-3 border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[13px] text-[var(--vision-error)]"
+        >
+          Could not load subjects: {sectionErrors.subjects}
+        </div>
+      )}
 
       {!activeSemester ? (
         <GlassRow className="text-[13px] text-[var(--vision-text-muted)]">

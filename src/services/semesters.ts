@@ -28,7 +28,7 @@ export async function listSemesters(userId: string): Promise<ServiceResult<Semes
     .order('is_active', { ascending: false })
     .order('start_date', { ascending: false })
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: (data ?? []).map((row) => mapSemester(row as Record<string, unknown>)), error: null }
 }
 
@@ -82,7 +82,7 @@ export async function createSemester(
     .select(SEMESTER_COLUMNS)
     .single()
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: mapSemester(data as Record<string, unknown>), error: null }
 }
 

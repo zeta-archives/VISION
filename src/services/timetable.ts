@@ -59,7 +59,7 @@ export async function listTimetableEntries(
     .order('day_of_week', { ascending: true })
     .order('start_time', { ascending: true })
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return {
     data: (data ?? []).map((row) => mapTimetableEntry(row as Record<string, unknown>)),
     error: null,
@@ -91,7 +91,7 @@ export async function createTimetableEntry(
     .select(TIMETABLE_COLUMNS)
     .single()
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: mapTimetableEntry(data as Record<string, unknown>), error: null }
 }
 
@@ -120,7 +120,7 @@ export async function updateTimetableEntry(
     .select(TIMETABLE_COLUMNS)
     .single()
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: mapTimetableEntry(data as Record<string, unknown>), error: null }
 }
 

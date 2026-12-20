@@ -2,6 +2,10 @@ export type HolidayType = 'public' | 'college' | 'personal' | 'day_off'
 
 export type DayOfWeek = 1 | 2 | 3 | 4 | 5
 
+export type LectureStatus = 'pending' | 'present' | 'absent' | 'cancelled'
+
+export type AttendanceHealth = 'safe' | 'at_risk' | 'below'
+
 export type Semester = {
   id: string
   user_id: string
@@ -84,6 +88,67 @@ export type HolidayInput = {
   holiday_date: string
   title: string
   type: HolidayType
+}
+
+export type Lecture = {
+  id: string
+  user_id: string
+  semester_id: string
+  subject_id: string
+  timetable_entry_id: string | null
+  lecture_date: string // YYYY-MM-DD
+  start_time: string | null // Normalized HH:MM
+  end_time: string | null // Normalized HH:MM
+  is_extra: boolean
+  status: LectureStatus
+  notes: string | null
+  created_at: string
+}
+
+export type ExtraLectureInput = {
+  semester_id: string
+  subject_id: string
+  lecture_date: string
+  start_time: string | null
+  end_time: string | null
+  status: LectureStatus
+  notes: string | null
+}
+
+export type GeneratedLecturesResult = {
+  insertedCount: number
+  skippedExisting: number
+  skippedHolidays: number
+  lectures: Lecture[]
+}
+
+export type MarkDayOffResult = {
+  holiday: Holiday
+  cancelledCount: number
+  partialError: string | null
+}
+
+export type SubjectAttendanceStats = {
+  attended: number
+  absent: number
+  held: number
+  cancelled: number
+  pending: number
+  currentPct: number
+  targetPct: number
+  health: AttendanceHealth
+  safeBunks: number
+  recoveryCount: number | null // null when mathematically unreachable (e.g., 100% target after an absence)
+  projectedEndPct: number
+  canReachTarget: boolean
+}
+
+export type AcademicSectionErrors = {
+  semesters: string | null
+  subjects: string | null
+  timetable: string | null
+  holidays: string | null
+  lectures: string | null
 }
 
 export type ServiceResult<T = void> = {

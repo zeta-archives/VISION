@@ -26,6 +26,7 @@ export function SemesterSection() {
     semesters,
     activeSemester,
     loadingSemesters,
+    sectionErrors,
     createSemester,
     updateSemester,
     setActiveSemester,
@@ -47,7 +48,7 @@ export function SemesterSection() {
 
   const openCreate = () => {
     setEditingSemester(null)
-    setForm({ ...EMPTY_FORM, is_active: semesters.length === 0 })
+    setForm({ ...EMPTY_FORM, is_active: !activeSemester })
     setFormError(null)
     setModalOpen(true)
   }
@@ -147,12 +148,12 @@ export function SemesterSection() {
         </Button>
       </div>
 
-      {actionError && (
+      {(actionError || sectionErrors.semesters) && (
         <div
           role="alert"
           className="vision-glass-row mb-3 border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[13px] text-[var(--vision-error)]"
         >
-          {actionError}
+          {actionError ?? sectionErrors.semesters}
         </div>
       )}
 
@@ -182,8 +183,21 @@ export function SemesterSection() {
       ) : (
         <div className="flex flex-col gap-2.5">
           {!activeSemester && (
-            <div className="vision-glass-row border-[var(--vision-secondary-border)] bg-[var(--vision-secondary-soft)] px-3.5 py-2.5 text-[12px] text-[var(--vision-text)]">
-              No semester is currently marked active. Activate one below to manage its subjects, timetable, and holidays.
+            <div className="vision-glass-row flex flex-col gap-2.5 border-[var(--vision-secondary-border)] bg-[var(--vision-secondary-soft)] px-3.5 py-3 text-[12px] text-[var(--vision-text)] sm:flex-row sm:items-center sm:justify-between">
+              <span>
+                No semester is currently marked active. Activate one to unlock subjects, timetable slots, holidays, and attendance.
+              </span>
+              <Button
+                variant="primary"
+                size="sm"
+                icon="check"
+                disabled={activatingId === semesters[0].id}
+                onClick={() => handleActivate(semesters[0].id)}
+              >
+                {activatingId === semesters[0].id
+                  ? 'Activating...'
+                  : `Activate ${semesters[0].name}`}
+              </Button>
             </div>
           )}
           {semesters.map((sem) => (
@@ -316,7 +330,7 @@ export function SemesterSection() {
               disabled={saving}
             />
           </div>
-          {!editingSemester && semesters.length > 0 && (
+          {!editingSemester && activeSemester && (
             <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[var(--vision-text-secondary)]">
               <input
                 type="checkbox"

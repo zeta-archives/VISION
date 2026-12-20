@@ -45,7 +45,7 @@ export async function listSubjects(
     .eq('semester_id', semesterId)
     .order('code', { ascending: true })
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: (data ?? []).map((row) => mapSubject(row as Record<string, unknown>)), error: null }
 }
 
@@ -74,7 +74,7 @@ export async function createSubject(
     .select(SUBJECT_COLUMNS)
     .single()
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: mapSubject(data as Record<string, unknown>), error: null }
 }
 
@@ -104,7 +104,7 @@ export async function updateSubject(
     .select(SUBJECT_COLUMNS)
     .single()
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: mapSubject(data as Record<string, unknown>), error: null }
 }
 

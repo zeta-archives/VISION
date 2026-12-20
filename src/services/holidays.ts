@@ -19,7 +19,7 @@ function normalizeHolidayError(code: string | undefined, message: string): strin
   if (code === '23505' || message.toLowerCase().includes('holidays_unique_semester_date')) {
     return 'A holiday or non-teaching day is already recorded for this date in the active semester.'
   }
-  return message
+  return code ? `[${code}] ${message}` : message
 }
 
 export async function listHolidays(
@@ -35,7 +35,7 @@ export async function listHolidays(
     .eq('semester_id', semesterId)
     .order('holiday_date', { ascending: true })
 
-  if (error) return { data: null, error: error.message }
+  if (error) return { data: null, error: error.code ? `[${error.code}] ${error.message}` : error.message }
   return { data: (data ?? []).map((row) => mapHoliday(row as Record<string, unknown>)), error: null }
 }
 

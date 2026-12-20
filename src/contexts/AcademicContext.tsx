@@ -9,12 +9,20 @@ import {
 } from 'react'
 import { useAuth } from './AuthContext'
 import * as holidaysService from '../services/holidays'
+import * as lecturesService from '../services/lectures'
 import * as semestersService from '../services/semesters'
 import * as subjectsService from '../services/subjects'
 import * as timetableService from '../services/timetable'
 import type {
+  AcademicSectionErrors,
+  ExtraLectureInput,
+  GeneratedLecturesResult,
   Holiday,
   HolidayInput,
+  HolidayType,
+  Lecture,
+  LectureStatus,
+  MarkDayOffResult,
   Semester,
   SemesterInput,
   ServiceResult,
@@ -24,17 +32,29 @@ import type {
   TimetableEntryInput,
 } from '../types/academic'
 
+const EMPTY_SECTION_ERRORS: AcademicSectionErrors = {
+  semesters: null,
+  subjects: null,
+  timetable: null,
+  holidays: null,
+  lectures: null,
+}
+
 type AcademicContextValue = {
   semesters: Semester[]
   activeSemester: Semester | null
   subjects: Subject[]
   timetableEntries: TimetableEntry[]
   holidays: Holiday[]
+  lectures: Lecture[]
   loadingSemesters: boolean
   loadingSemesterData: boolean
+  loadingLectures: boolean
   error: string | null
+  sectionErrors: AcademicSectionErrors
   refreshSemesters: () => Promise<void>
   refreshSemesterData: () => Promise<void>
+  refreshLectures: () => Promise<void>
   createSemester: (input: SemesterInput) => Promise<ServiceResult<Semester>>
   updateSemester: (
     semesterId: string,
@@ -62,6 +82,18 @@ type AcademicContextValue = {
     input: Omit<HolidayInput, 'semester_id'>,
   ) => Promise<ServiceResult<Holiday>>
   deleteHoliday: (holidayId: string) => Promise<ServiceResult<null>>
+  generateMissingLectures: () => Promise<ServiceResult<GeneratedLecturesResult>>
+  createExtraLecture: (
+    input: Omit<ExtraLectureInput, 'semester_id'>,
+  ) => Promise<ServiceResult<Lecture>>
+  updateLectureStatus: (lectureId: string, status: LectureStatus) => Promise<ServiceResult<Lecture>>
+  updateLectureNotes: (lectureId: string, notes: string | null) => Promise<ServiceResult<Lecture>>
+  deleteLecture: (lectureId: string) => Promise<ServiceResult<null>>
+  markDayOff: (
+    holidayDate: string,
+    title: string,
+    type?: HolidayType,
+  ) => Promise<ServiceResult<MarkDayOffResult>>
 }
 
 const AcademicContext = createContext<AcademicContextValue | null>(null)
@@ -73,6 +105,14 @@ function sortSemesters(list: Semester[]): Semester[] {
   })
 }
 
+function sortLectures(list: Lecture[]): Lecture[] {
+  return [...list].sort((a, b) => {
+    const byDate = b.lecture_date.localeCompare(a.lecture_date)
+    if (byDate !== 0) return byDate
+    return (a.start_time ?? '').localeCompare(b.start_time ?? '')
+  })
+}
+
 export function AcademicProvider({ children }: { children: ReactNode }) {
   const { user, isConfigured } = useAuth()
   const userId = user?.id ?? null
@@ -81,15 +121,28 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [timetableEntries, setTimetableEntries] = useState<TimetableEntry[]>([])
   const [holidays, setHolidays] = useState<Holiday[]>([])
+  const [lectures, setLectures] = useState<Lecture[]>([])
   const [loadingSemesters, setLoadingSemesters] = useState(false)
   const [loadingSemesterData, setLoadingSemesterData] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loadingLectures, setLoadingLectures] = useState(false)
+  const [sectionErrors, setSectionErrors] = useState<AcademicSectionErrors>(EMPTY_SECTION_ERRORS)
 
   const activeSemester = useMemo(
     () => semesters.find((sem) => sem.is_active) ?? null,
     [semesters],
   )
   const activeSemesterId = activeSemester?.id ?? null
+
+  const error = useMemo(
+    () =>
+      sectionErrors.semesters ??
+      sectionErrors.subjects ??
+      sectionErrors.timetable ??
+      sectionErrors.holidays ??
+      sectionErrors.lectures ??
+      null,
+    [sectionErrors],
+  )
 
   const refreshSemesters = useCallback(async () => {
     if (!isConfigured || !userId) {
@@ -100,10 +153,10 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
     const result = await semestersService.listSemesters(userId)
     setLoadingSemesters(false)
     if (result.error) {
-      setError(result.error)
+      setSectionErrors((prev) => ({ ...prev, semesters: result.error }))
       return
     }
-    setError(null)
+    setSectionErrors((prev) => ({ ...prev, semesters: null }))
     setSemesters(result.data ?? [])
   }, [isConfigured, userId])
 
@@ -113,9 +166,11 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       setSubjects([])
       setTimetableEntries([])
       setHolidays([])
-      setError(null)
+      setLectures([])
+      setSectionErrors(EMPTY_SECTION_ERRORS)
       setLoadingSemesters(false)
       setLoadingSemesterData(false)
+      setLoadingLectures(false)
       return
     }
 
@@ -126,10 +181,10 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       setLoadingSemesters(false)
       if (result.error) {
-        setError(result.error)
+        setSectionErrors((prev) => ({ ...prev, semesters: result.error }))
         return
       }
-      setError(null)
+      setSectionErrors((prev) => ({ ...prev, semesters: null }))
       setSemesters(result.data ?? [])
     })
 
@@ -143,26 +198,55 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       setSubjects([])
       setTimetableEntries([])
       setHolidays([])
+      setLectures([])
+      setSectionErrors((prev) => ({
+        ...prev,
+        subjects: null,
+        timetable: null,
+        holidays: null,
+        lectures: null,
+      }))
       return
     }
 
     setLoadingSemesterData(true)
-    const [subjectsRes, timetableRes, holidaysRes] = await Promise.all([
+    setLoadingLectures(true)
+
+    const [subjectsRes, timetableRes, holidaysRes, lecturesRes] = await Promise.all([
       subjectsService.listSubjects(userId, activeSemesterId),
       timetableService.listTimetableEntries(userId, activeSemesterId),
       holidaysService.listHolidays(userId, activeSemesterId),
+      lecturesService.listLectures(userId, activeSemesterId),
     ])
-    setLoadingSemesterData(false)
 
-    const firstError = subjectsRes.error ?? timetableRes.error ?? holidaysRes.error
-    if (firstError) {
-      setError(firstError)
+    setLoadingSemesterData(false)
+    setLoadingLectures(false)
+
+    // Update each table independently so a single query failure never blocks the others.
+    setSectionErrors((prev) => ({
+      ...prev,
+      subjects: subjectsRes.error,
+      timetable: timetableRes.error,
+      holidays: holidaysRes.error,
+      lectures: lecturesRes.error,
+    }))
+
+    if (!subjectsRes.error) setSubjects(subjectsRes.data ?? [])
+    if (!timetableRes.error) setTimetableEntries(timetableRes.data ?? [])
+    if (!holidaysRes.error) setHolidays(holidaysRes.data ?? [])
+    if (!lecturesRes.error) setLectures(lecturesRes.data ?? [])
+  }, [isConfigured, userId, activeSemesterId])
+
+  const refreshLectures = useCallback(async () => {
+    if (!isConfigured || !userId || !activeSemesterId) {
+      setLectures([])
       return
     }
-    setError(null)
-    setSubjects(subjectsRes.data ?? [])
-    setTimetableEntries(timetableRes.data ?? [])
-    setHolidays(holidaysRes.data ?? [])
+    setLoadingLectures(true)
+    const res = await lecturesService.listLectures(userId, activeSemesterId)
+    setLoadingLectures(false)
+    setSectionErrors((prev) => ({ ...prev, lectures: res.error }))
+    if (!res.error) setLectures(res.data ?? [])
   }, [isConfigured, userId, activeSemesterId])
 
   useEffect(() => {
@@ -170,30 +254,46 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       setSubjects([])
       setTimetableEntries([])
       setHolidays([])
+      setLectures([])
       setLoadingSemesterData(false)
+      setLoadingLectures(false)
+      setSectionErrors((prev) => ({
+        ...prev,
+        subjects: null,
+        timetable: null,
+        holidays: null,
+        lectures: null,
+      }))
       return
     }
 
     let cancelled = false
     setLoadingSemesterData(true)
+    setLoadingLectures(true)
 
     Promise.all([
       subjectsService.listSubjects(userId, activeSemesterId),
       timetableService.listTimetableEntries(userId, activeSemesterId),
       holidaysService.listHolidays(userId, activeSemesterId),
-    ]).then(([subjectsRes, timetableRes, holidaysRes]) => {
+      lecturesService.listLectures(userId, activeSemesterId),
+    ]).then(([subjectsRes, timetableRes, holidaysRes, lecturesRes]) => {
       if (cancelled) return
       setLoadingSemesterData(false)
+      setLoadingLectures(false)
 
-      const firstError = subjectsRes.error ?? timetableRes.error ?? holidaysRes.error
-      if (firstError) {
-        setError(firstError)
-        return
-      }
-      setError(null)
-      setSubjects(subjectsRes.data ?? [])
-      setTimetableEntries(timetableRes.data ?? [])
-      setHolidays(holidaysRes.data ?? [])
+      // Update each resource independently so one error never wipes out the rest.
+      setSectionErrors((prev) => ({
+        ...prev,
+        subjects: subjectsRes.error,
+        timetable: timetableRes.error,
+        holidays: holidaysRes.error,
+        lectures: lecturesRes.error,
+      }))
+
+      if (!subjectsRes.error) setSubjects(subjectsRes.data ?? [])
+      if (!timetableRes.error) setTimetableEntries(timetableRes.data ?? [])
+      if (!holidaysRes.error) setHolidays(holidaysRes.data ?? [])
+      if (!lecturesRes.error) setLectures(lecturesRes.data ?? [])
     })
 
     return () => {
@@ -206,8 +306,8 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
     async (input: SemesterInput): Promise<ServiceResult<Semester>> => {
       if (!userId) return { data: null, error: 'You must be signed in.' }
 
-      // Default the user's very first semester to active.
-      const shouldActivate = semesters.length === 0 ? true : Boolean(input.is_active)
+      // Automatically activate whenever no semester is currently active.
+      const shouldActivate = !activeSemester ? true : Boolean(input.is_active)
       const result = await semestersService.createSemester(userId, {
         ...input,
         is_active: shouldActivate,
@@ -215,7 +315,6 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
 
       if (result.error || !result.data) {
         if (shouldActivate) {
-          // Keep UI honest if deactivation ran before an insert failure.
           await refreshSemesters()
         }
         return result
@@ -228,7 +327,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       })
       return result
     },
-    [userId, semesters.length, refreshSemesters],
+    [userId, activeSemester, refreshSemesters],
   )
 
   const updateSemester = useCallback(
@@ -252,7 +351,6 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       if (!userId) return { data: null, error: 'You must be signed in.' }
       const result = await semestersService.setActiveSemester(userId, semesterId)
       if (result.error || !result.data) {
-        // Re-fetch so UI reflects actual DB active state if switching failed mid-way.
         await refreshSemesters()
         return result
       }
@@ -280,6 +378,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
           setSubjects([])
           setTimetableEntries([])
           setHolidays([])
+          setLectures([])
         }
       }
       return result
@@ -299,6 +398,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       if (!result.error && result.data) {
         const created = result.data
         setSubjects((prev) => [...prev, created].sort((a, b) => a.code.localeCompare(b.code)))
+        setSectionErrors((prev) => ({ ...prev, subjects: null }))
       }
       return result
     },
@@ -315,7 +415,9 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       if (!result.error && result.data) {
         const updated = result.data
         setSubjects((prev) =>
-          prev.map((s) => (s.id === updated.id ? updated : s)).sort((a, b) => a.code.localeCompare(b.code)),
+          prev
+            .map((s) => (s.id === updated.id ? updated : s))
+            .sort((a, b) => a.code.localeCompare(b.code)),
         )
       }
       return result
@@ -330,6 +432,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       if (!result.error) {
         setSubjects((prev) => prev.filter((s) => s.id !== subjectId))
         setTimetableEntries((prev) => prev.filter((t) => t.subject_id !== subjectId))
+        setLectures((prev) => prev.filter((l) => l.subject_id !== subjectId))
       }
       return result
     },
@@ -354,6 +457,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
             (a, b) => a.day_of_week - b.day_of_week || a.start_time.localeCompare(b.start_time),
           ),
         )
+        setSectionErrors((prev) => ({ ...prev, timetable: null }))
       }
       return result
     },
@@ -406,6 +510,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
         setHolidays((prev) =>
           [...prev, created].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date)),
         )
+        setSectionErrors((prev) => ({ ...prev, holidays: null }))
       }
       return result
     },
@@ -444,6 +549,105 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
     [userId],
   )
 
+  // --- Lectures ---
+  const generateMissingLectures = useCallback(async (): Promise<
+    ServiceResult<GeneratedLecturesResult>
+  > => {
+    if (!userId) return { data: null, error: 'You must be signed in.' }
+    if (!activeSemester) return { data: null, error: 'Create or activate a semester first.' }
+    const result = await lecturesService.generateMissingLectures(userId, activeSemester)
+    if (result.error) {
+      setSectionErrors((prev) => ({ ...prev, lectures: result.error }))
+      return result
+    }
+    if (result.data) {
+      setLectures(sortLectures(result.data.lectures))
+      setSectionErrors((prev) => ({ ...prev, lectures: null }))
+    }
+    return result
+  }, [userId, activeSemester])
+
+  const createExtraLecture = useCallback(
+    async (input: Omit<ExtraLectureInput, 'semester_id'>): Promise<ServiceResult<Lecture>> => {
+      if (!userId) return { data: null, error: 'You must be signed in.' }
+      if (!activeSemesterId) return { data: null, error: 'Create or activate a semester first.' }
+      const result = await lecturesService.createExtraLecture(userId, {
+        ...input,
+        semester_id: activeSemesterId,
+      })
+      if (!result.error && result.data) {
+        setLectures((prev) => sortLectures([...prev, result.data!]))
+      }
+      return result
+    },
+    [userId, activeSemesterId],
+  )
+
+  const updateLectureStatus = useCallback(
+    async (lectureId: string, status: LectureStatus): Promise<ServiceResult<Lecture>> => {
+      if (!userId) return { data: null, error: 'You must be signed in.' }
+      const result = await lecturesService.updateLectureStatus(userId, lectureId, status)
+      if (!result.error && result.data) {
+        const updated = result.data
+        setLectures((prev) => prev.map((l) => (l.id === updated.id ? updated : l)))
+      }
+      return result
+    },
+    [userId],
+  )
+
+  const updateLectureNotes = useCallback(
+    async (lectureId: string, notes: string | null): Promise<ServiceResult<Lecture>> => {
+      if (!userId) return { data: null, error: 'You must be signed in.' }
+      const result = await lecturesService.updateLectureNotes(userId, lectureId, notes)
+      if (!result.error && result.data) {
+        const updated = result.data
+        setLectures((prev) => prev.map((l) => (l.id === updated.id ? updated : l)))
+      }
+      return result
+    },
+    [userId],
+  )
+
+  const deleteLecture = useCallback(
+    async (lectureId: string): Promise<ServiceResult<null>> => {
+      if (!userId) return { data: null, error: 'You must be signed in.' }
+      const result = await lecturesService.deleteLecture(userId, lectureId)
+      if (!result.error) {
+        setLectures((prev) => prev.filter((l) => l.id !== lectureId))
+      }
+      return result
+    },
+    [userId],
+  )
+
+  const markDayOff = useCallback(
+    async (
+      holidayDate: string,
+      title: string,
+      type: HolidayType = 'day_off',
+    ): Promise<ServiceResult<MarkDayOffResult>> => {
+      if (!userId) return { data: null, error: 'You must be signed in.' }
+      if (!activeSemesterId) return { data: null, error: 'Create or activate a semester first.' }
+
+      const result = await lecturesService.markDayOff(userId, activeSemesterId, holidayDate, title, type)
+
+      // Always refresh both holidays and lectures when a holiday was inserted
+      // (even on partial error cancelling pending lectures) so UI state stays honest.
+      if (result.data?.holiday) {
+        const [holRes, lecRes] = await Promise.all([
+          holidaysService.listHolidays(userId, activeSemesterId),
+          lecturesService.listLectures(userId, activeSemesterId),
+        ])
+        if (!holRes.error) setHolidays(holRes.data ?? [])
+        if (!lecRes.error) setLectures(lecRes.data ?? [])
+      }
+
+      return result
+    },
+    [userId, activeSemesterId],
+  )
+
   const value = useMemo<AcademicContextValue>(
     () => ({
       semesters,
@@ -451,11 +655,15 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       subjects,
       timetableEntries,
       holidays,
+      lectures,
       loadingSemesters,
       loadingSemesterData,
+      loadingLectures,
       error,
+      sectionErrors,
       refreshSemesters,
       refreshSemesterData,
+      refreshLectures,
       createSemester,
       updateSemester,
       setActiveSemester,
@@ -469,6 +677,12 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       createHoliday,
       updateHoliday,
       deleteHoliday,
+      generateMissingLectures,
+      createExtraLecture,
+      updateLectureStatus,
+      updateLectureNotes,
+      deleteLecture,
+      markDayOff,
     }),
     [
       semesters,
@@ -476,11 +690,15 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       subjects,
       timetableEntries,
       holidays,
+      lectures,
       loadingSemesters,
       loadingSemesterData,
+      loadingLectures,
       error,
+      sectionErrors,
       refreshSemesters,
       refreshSemesterData,
+      refreshLectures,
       createSemester,
       updateSemester,
       setActiveSemester,
@@ -494,6 +712,12 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       createHoliday,
       updateHoliday,
       deleteHoliday,
+      generateMissingLectures,
+      createExtraLecture,
+      updateLectureStatus,
+      updateLectureNotes,
+      deleteLecture,
+      markDayOff,
     ],
   )
 
