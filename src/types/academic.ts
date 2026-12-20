@@ -6,6 +6,107 @@ export type LectureStatus = 'pending' | 'present' | 'absent' | 'cancelled'
 
 export type AttendanceHealth = 'safe' | 'at_risk' | 'below'
 
+export type TopicStatus = 'not_started' | 'in_progress' | 'completed' | 'needs_revision'
+
+export type AssessmentCategory =
+  | 'quiz'
+  | 'assignment'
+  | 'mid_sem'
+  | 'practical'
+  | 'end_sem'
+  | 'custom'
+
+export type SyllabusUnit = {
+  id: string
+  user_id: string
+  subject_id: string
+  title: string
+  sort_order: number
+  created_at: string
+}
+
+export type SyllabusUnitInput = {
+  subject_id: string
+  title: string
+  sort_order: number
+}
+
+export type SyllabusTopic = {
+  id: string
+  user_id: string
+  unit_id: string
+  subject_id: string
+  title: string
+  status: TopicStatus
+  notes: string | null
+  reference_url: string | null
+  sort_order: number
+  created_at: string
+}
+
+export type SyllabusTopicInput = {
+  unit_id: string
+  subject_id: string
+  title: string
+  status: TopicStatus
+  notes: string | null
+  reference_url: string | null
+  sort_order: number
+}
+
+export type Revision = {
+  id: string
+  user_id: string
+  semester_id: string
+  subject_id: string
+  topic_id: string
+  scheduled_date: string // YYYY-MM-DD
+  scheduled_time: string | null // Normalized HH:MM
+  is_completed: boolean
+  created_at: string
+}
+
+export type RevisionInput = {
+  semester_id: string
+  subject_id: string
+  topic_id: string
+  scheduled_date: string
+  scheduled_time: string | null
+  is_completed?: boolean
+}
+
+export type Assessment = {
+  id: string
+  user_id: string
+  semester_id: string
+  subject_id: string
+  title: string
+  category: AssessmentCategory
+  max_marks: number
+  obtained_marks: number
+  weightage: number | null
+  assessment_date: string | null // YYYY-MM-DD
+  created_at: string
+}
+
+export type AssessmentInput = {
+  semester_id: string
+  subject_id: string
+  title: string
+  category: AssessmentCategory
+  max_marks: number
+  obtained_marks: number
+  weightage: number | null
+  assessment_date: string | null
+}
+
+export type AcademicsSectionErrors = {
+  units: string | null
+  topics: string | null
+  revisions: string | null
+  assessments: string | null
+}
+
 export type Semester = {
   id: string
   user_id: string
