@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge, Button, Input } from '../../components/ui'
+import { useAuth } from '../../contexts/AuthContext'
 
 type FormErrors = {
   email?: string
@@ -9,12 +10,14 @@ type FormErrors = {
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const { signIn, isConfigured } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
-  const [previewNotice, setPreviewNotice] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     const nextErrors: FormErrors = {}
 
@@ -26,12 +29,19 @@ export function LoginPage() {
     }
 
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) {
-      setPreviewNotice(null)
+    setSubmitError(null)
+    if (Object.keys(nextErrors).length > 0) return
+
+    setSubmitting(true)
+    const result = await signIn(email, password)
+    setSubmitting(false)
+
+    if (result.error) {
+      setSubmitError(result.error)
       return
     }
 
-    setPreviewNotice('Phase 2 UI preview — real Supabase sign-in will be connected in Phase 3.')
+    navigate('/', { replace: true })
   }
 
   return (
@@ -45,6 +55,20 @@ export function LoginPage() {
         </p>
       </div>
 
+      {!isConfigured && (
+        <div
+          role="alert"
+          className="vision-glass-row flex items-start gap-2.5 border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] p-3.5 text-[12px] text-[var(--vision-text)]"
+        >
+          <Badge tone="error" icon="warning">
+            Setup required
+          </Badge>
+          <span className="text-[var(--vision-text-secondary)]">
+            Supabase environment variables are missing. Configure them and restart the dev server to enable sign-in.
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <Input
           label="Email address"
@@ -55,6 +79,7 @@ export function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
+          disabled={!isConfigured || submitting}
         />
         <Input
           label="Password"
@@ -65,6 +90,7 @@ export function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
+          disabled={!isConfigured || submitting}
         />
 
         <div className="flex items-center justify-end">
@@ -76,27 +102,25 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <Button type="submit" variant="primary" icon="login" className="w-full">
-          Log in
+        {submitError && (
+          <div
+            role="alert"
+            className="vision-glass-row border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[13px] text-[var(--vision-error)]"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <Button
+          type="submit"
+          variant="primary"
+          icon="login"
+          className="w-full"
+          disabled={!isConfigured || submitting}
+        >
+          {submitting ? 'Signing in...' : 'Log in'}
         </Button>
       </form>
-
-      {previewNotice && (
-        <div
-          role="status"
-          className="vision-glass-row flex flex-col gap-3 border-[var(--vision-tertiary-border)] bg-[var(--vision-tertiary-soft)] p-3.5 text-[13px] text-[var(--vision-text)]"
-        >
-          <div className="flex items-center gap-2">
-            <Badge tone="tertiary" icon="info">
-              UI Preview
-            </Badge>
-            <span className="text-[12px] text-[var(--vision-text-secondary)]">{previewNotice}</span>
-          </div>
-          <Button variant="secondary" size="sm" icon="arrow_forward" onClick={() => navigate('/')}>
-            Open Dashboard Preview
-          </Button>
-        </div>
-      )}
 
       <p className="text-center text-[13px] text-[var(--vision-text-muted)]">
         New to VISION?{' '}

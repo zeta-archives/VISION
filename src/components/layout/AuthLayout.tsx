@@ -26,7 +26,7 @@ export function AuthLayout() {
         </GlassCard>
 
         <p className="text-center text-[12px] text-[var(--vision-text-muted)]">
-          Personal academic command centre · Dark glass UI preview
+          Private academic command centre · Maximum 5 accounts
         </p>
       </main>
     </div>

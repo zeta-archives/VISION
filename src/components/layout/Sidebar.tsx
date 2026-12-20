@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { MOCK_SEMESTER, MOCK_USER } from '../../data/mockData'
+import { useAuth } from '../../contexts/AuthContext'
+import { MOCK_SEMESTER } from '../../data/mockData'
 import { Button, Icon } from '../ui'
 
 type NavItem = {
@@ -78,7 +79,29 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-function ProfileFooter({ onLogout }: { onLogout: () => void }) {
+function getDisplayInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (parts.length === 0) return 'ST'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function ProfileFooter({
+  displayName,
+  email,
+  initials,
+  loggingOut,
+  onLogout,
+}: {
+  displayName: string
+  email: string
+  initials: string
+  loggingOut: boolean
+  onLogout: () => void
+}) {
   return (
     <div className="border-t border-[var(--vision-glass-border-subtle)] pt-3">
       <div className="vision-glass-row flex items-center gap-2.5 p-2.5">
@@ -86,14 +109,14 @@ function ProfileFooter({ onLogout }: { onLogout: () => void }) {
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--vision-primary-border)] bg-[var(--vision-primary-soft)] text-[12px] font-bold text-[var(--vision-primary)]"
           aria-hidden="true"
         >
-          {MOCK_USER.initials}
+          {initials}
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold text-[var(--vision-text)]">
-            {MOCK_USER.name}
+            {displayName}
           </div>
           <div className="truncate text-[11px] text-[var(--vision-text-muted)]">
-            {MOCK_USER.program}
+            {email}
           </div>
         </div>
       </div>
@@ -101,10 +124,11 @@ function ProfileFooter({ onLogout }: { onLogout: () => void }) {
         variant="quiet"
         size="sm"
         icon="logout"
+        disabled={loggingOut}
         onClick={onLogout}
         className="mt-2 w-full justify-start px-3"
       >
-        Log out
+        {loggingOut ? 'Logging out...' : 'Log out'}
       </Button>
     </div>
   )
@@ -112,8 +136,15 @@ function ProfileFooter({ onLogout }: { onLogout: () => void }) {
 
 export function Sidebar() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  const email = user?.email ?? ''
+  const emailPrefix = email ? email.split('@')[0] : 'Student'
+  const displayName = profile?.full_name?.trim() || emailPrefix
+  const initials = getDisplayInitials(displayName)
 
   const isMoreActive = MORE_ROUTES.has(location.pathname)
 
@@ -137,9 +168,12 @@ export function Sidebar() {
     }
   }, [drawerOpen])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    setLoggingOut(true)
+    await signOut()
+    setLoggingOut(false)
     setDrawerOpen(false)
-    navigate('/login')
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -153,7 +187,13 @@ export function Sidebar() {
           <BrandBlock />
           <NavList />
         </div>
-        <ProfileFooter onLogout={handleLogout} />
+        <ProfileFooter
+          displayName={displayName}
+          email={email}
+          initials={initials}
+          loggingOut={loggingOut}
+          onLogout={handleLogout}
+        />
       </aside>
 
       {/* Mobile / tablet compact top bar */}
@@ -198,7 +238,13 @@ export function Sidebar() {
               </div>
               <NavList onNavigate={() => setDrawerOpen(false)} />
             </div>
-            <ProfileFooter onLogout={handleLogout} />
+            <ProfileFooter
+              displayName={displayName}
+              email={email}
+              initials={initials}
+              loggingOut={loggingOut}
+              onLogout={handleLogout}
+            />
           </aside>
         </div>
       )}
