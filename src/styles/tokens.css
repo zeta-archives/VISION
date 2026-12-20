@@ -1,0 +1,159 @@
+/* VISION Design Tokens — Dark default & complete Light theme */
+
+:root {
+  color-scheme: dark;
+
+  /* Core dark canvas & surfaces */
+  --vision-bg: #0E1116;
+  --vision-surface-lowest: #090C10;
+  --vision-surface-low: #141920;
+  --vision-surface: #192028;
+  --vision-surface-high: #222B35;
+  --vision-surface-highest: #2C3744;
+
+  /* Typography colors */
+  --vision-text: #E6EDF3;
+  --vision-text-secondary: #B8D0BF;
+  --vision-text-muted: #7E9A87;
+  --vision-outline: #34473A;
+
+  /* Semantic accents */
+  --vision-primary: #6EE755;
+  --vision-primary-container: #2E8B22;
+  --vision-on-primary: #082900;
+  --vision-primary-soft: rgba(110, 231, 85, 0.14);
+  --vision-primary-border: rgba(110, 231, 85, 0.34);
+
+  --vision-secondary: #F7C948;
+  --vision-secondary-container: #9A6B00;
+  --vision-on-secondary: #382600;
+  --vision-secondary-soft: rgba(247, 201, 72, 0.14);
+  --vision-secondary-border: rgba(247, 201, 72, 0.34);
+
+  --vision-tertiary: #4CE0F5;
+  --vision-tertiary-container: #007685;
+  --vision-on-tertiary: #003138;
+  --vision-tertiary-soft: rgba(76, 224, 245, 0.14);
+  --vision-tertiary-border: rgba(76, 224, 245, 0.34);
+
+  --vision-error: #FF7B72;
+  --vision-error-container: #7A120E;
+  --vision-on-error: #FFF5F4;
+  --vision-error-soft: rgba(255, 123, 114, 0.14);
+  --vision-error-border: rgba(255, 123, 114, 0.34);
+
+  /* Glass surfaces */
+  --vision-glass-card: rgba(25, 32, 40, 0.34);
+  --vision-glass-card-fallback: rgba(20, 25, 32, 0.94);
+  --vision-glass-nav: rgba(20, 25, 32, 0.38);
+  --vision-glass-nav-fallback: rgba(14, 17, 22, 0.96);
+  --vision-glass-row: rgba(20, 25, 32, 0.28);
+  --vision-glass-row-hover: rgba(34, 43, 53, 0.44);
+  --vision-glass-row-fallback: rgba(25, 32, 40, 0.9);
+  --vision-glass-modal: rgba(20, 25, 32, 0.88);
+  --vision-glass-input: rgba(9, 12, 16, 0.68);
+  --vision-glass-border: rgba(230, 237, 243, 0.14);
+  --vision-glass-border-subtle: rgba(230, 237, 243, 0.09);
+  --vision-glass-inset: rgba(230, 237, 243, 0.06);
+  --vision-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  --vision-backdrop-overlay: rgba(5, 8, 12, 0.68);
+
+  /* Ambient glow regions */
+  --vision-glow-green: rgba(110, 231, 85, 0.16);
+  --vision-glow-cyan: rgba(76, 224, 245, 0.14);
+  --vision-glow-amber: rgba(247, 201, 72, 0.09);
+  --vision-glow-deep-green: rgba(46, 139, 34, 0.18);
+
+  /* Typography */
+  --vision-font-display: 'Red Hat Text', system-ui, sans-serif;
+  --vision-font-body: 'Radio Canada Big', system-ui, sans-serif;
+  --vision-font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --vision-radius-sm: 8px;
+  --vision-radius: 14px;
+  --vision-radius-md: 18px;
+  --vision-radius-lg: 22px;
+  --vision-radius-xl: 28px;
+  --vision-radius-pill: 9999px;
+
+  /* Spacing */
+  --vision-space-1: 4px;
+  --vision-space-2: 8px;
+  --vision-space-3: 16px;
+  --vision-space-4: 24px;
+  --vision-space-5: 32px;
+  --vision-section-gap: 40px;
+  --vision-page-margin: 24px;
+
+  /* Motion */
+  --vision-transition-state: 180ms ease-out;
+  --vision-transition-surface: 240ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Grid / chart helpers */
+  --vision-gridline: rgba(230, 237, 243, 0.08);
+  --vision-track: rgba(230, 237, 243, 0.1);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --vision-bg: #FAF8FE;
+  --vision-surface-lowest: #FFFFFF;
+  --vision-surface-low: #F4F3F8;
+  --vision-surface: #EFEDF3;
+  --vision-surface-high: #E9E7ED;
+  --vision-surface-highest: #DFDCE5;
+
+  --vision-text: #1A1B1F;
+  --vision-text-secondary: #3E4742;
+  --vision-text-muted: #5F6B64;
+  --vision-outline: #C8CFCB;
+
+  --vision-primary: #1E6D00;
+  --vision-primary-container: #52A535;
+  --vision-on-primary: #FFFFFF;
+  --vision-primary-soft: rgba(30, 109, 0, 0.1);
+  --vision-primary-border: rgba(30, 109, 0, 0.28);
+
+  --vision-secondary: #765A00;
+  --vision-secondary-container: #FFCE4B;
+  --vision-on-secondary: #261B00;
+  --vision-secondary-soft: rgba(255, 206, 75, 0.26);
+  --vision-secondary-border: rgba(118, 90, 0, 0.28);
+
+  --vision-tertiary: #006973;
+  --vision-tertiary-container: #00A2B2;
+  --vision-on-tertiary: #FFFFFF;
+  --vision-tertiary-soft: rgba(0, 162, 178, 0.12);
+  --vision-tertiary-border: rgba(0, 105, 115, 0.28);
+
+  --vision-error: #BA1A1A;
+  --vision-error-container: #FFDAD6;
+  --vision-on-error: #FFFFFF;
+  --vision-error-soft: rgba(186, 26, 26, 0.1);
+  --vision-error-border: rgba(186, 26, 26, 0.28);
+
+  --vision-glass-card: rgba(255, 255, 255, 0.72);
+  --vision-glass-card-fallback: rgba(255, 255, 255, 0.96);
+  --vision-glass-nav: rgba(244, 243, 248, 0.8);
+  --vision-glass-nav-fallback: rgba(244, 243, 248, 0.98);
+  --vision-glass-row: rgba(239, 237, 243, 0.68);
+  --vision-glass-row-hover: rgba(233, 231, 237, 0.92);
+  --vision-glass-row-fallback: rgba(239, 237, 243, 0.96);
+  --vision-glass-modal: rgba(250, 248, 254, 0.96);
+  --vision-glass-input: rgba(255, 255, 255, 0.92);
+  --vision-glass-border: rgba(26, 27, 31, 0.11);
+  --vision-glass-border-subtle: rgba(26, 27, 31, 0.08);
+  --vision-glass-inset: rgba(255, 255, 255, 0.75);
+  --vision-glass-shadow: 0 10px 28px rgba(26, 27, 31, 0.07);
+  --vision-backdrop-overlay: rgba(26, 27, 31, 0.36);
+
+  --vision-glow-green: rgba(82, 165, 53, 0.12);
+  --vision-glow-cyan: rgba(0, 162, 178, 0.1);
+  --vision-glow-amber: rgba(255, 206, 75, 0.12);
+  --vision-glow-deep-green: rgba(30, 109, 0, 0.08);
+
+  --vision-gridline: rgba(26, 27, 31, 0.09);
+  --vision-track: rgba(26, 27, 31, 0.1);
+}

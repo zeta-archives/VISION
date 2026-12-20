@@ -1,1 +1,363 @@
 @import "tailwindcss";
+@import "./tokens.css";
+
+@theme {
+  --color-vision-bg: var(--vision-bg);
+  --color-vision-surface-lowest: var(--vision-surface-lowest);
+  --color-vision-surface-low: var(--vision-surface-low);
+  --color-vision-surface: var(--vision-surface);
+  --color-vision-surface-high: var(--vision-surface-high);
+  --color-vision-surface-highest: var(--vision-surface-highest);
+
+  --color-vision-text: var(--vision-text);
+  --color-vision-text-secondary: var(--vision-text-secondary);
+  --color-vision-text-muted: var(--vision-text-muted);
+  --color-vision-outline: var(--vision-outline);
+
+  --color-vision-primary: var(--vision-primary);
+  --color-vision-primary-container: var(--vision-primary-container);
+  --color-vision-on-primary: var(--vision-on-primary);
+
+  --color-vision-secondary: var(--vision-secondary);
+  --color-vision-secondary-container: var(--vision-secondary-container);
+  --color-vision-on-secondary: var(--vision-on-secondary);
+
+  --color-vision-tertiary: var(--vision-tertiary);
+  --color-vision-tertiary-container: var(--vision-tertiary-container);
+  --color-vision-on-tertiary: var(--vision-on-tertiary);
+
+  --color-vision-error: var(--vision-error);
+  --color-vision-error-container: var(--vision-error-container);
+  --color-vision-on-error: var(--vision-on-error);
+
+  --font-display: var(--vision-font-display);
+  --font-body: var(--vision-font-body);
+  --font-mono: var(--vision-font-mono);
+
+  --radius-vision-sm: var(--vision-radius-sm);
+  --radius-vision: var(--vision-radius);
+  --radius-vision-md: var(--vision-radius-md);
+  --radius-vision-lg: var(--vision-radius-lg);
+  --radius-vision-xl: var(--vision-radius-xl);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--vision-bg);
+    color: var(--vision-text);
+    font-family: var(--vision-font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--vision-bg);
+    color: var(--vision-text);
+    font-family: var(--vision-font-body);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--vision-font-display);
+    color: var(--vision-text);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+/* Material Symbols helper */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Tabular numeral utility for percentages, dates, times, and counts */
+.vision-tabular {
+  font-family: var(--vision-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary glass card */
+.vision-glass {
+  background: var(--vision-glass-card);
+  border: 1px solid var(--vision-glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--vision-glass-inset),
+    var(--vision-glass-shadow);
+  border-radius: var(--vision-radius-lg);
+}
+
+/* Sidebar / navigation glass */
+.vision-glass-nav {
+  background: var(--vision-glass-nav);
+  border-color: var(--vision-glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Nested compact row surface */
+.vision-glass-row {
+  background: var(--vision-glass-row);
+  border: 1px solid var(--vision-glass-border-subtle);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(135%);
+  border-radius: var(--vision-radius);
+  transition:
+    background-color var(--vision-transition-state),
+    border-color var(--vision-transition-state);
+}
+
+.vision-glass-row-interactive:hover {
+  background: var(--vision-glass-row-hover);
+  border-color: var(--vision-glass-border);
+}
+
+/* Stronger surface for dialogs & sheets */
+.vision-glass-modal {
+  background: var(--vision-glass-modal);
+  border: 1px solid var(--vision-glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--vision-glass-inset),
+    0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='light'] .vision-glass-modal {
+  box-shadow:
+    inset 0 1px 0 var(--vision-glass-inset),
+    0 20px 56px rgba(26, 27, 31, 0.16);
+}
+
+/* Fallback when backdrop-filter is unsupported */
+@supports not (backdrop-filter: blur(1px)) {
+  .vision-glass {
+    background: var(--vision-glass-card-fallback);
+  }
+  .vision-glass-nav {
+    background: var(--vision-glass-nav-fallback);
+  }
+  .vision-glass-row {
+    background: var(--vision-glass-row-fallback);
+  }
+  .vision-glass-modal {
+    background: var(--vision-surface-low);
+  }
+}
+
+/* Slightly higher opacity on narrow mobile screens for readability & GPU efficiency */
+@media (max-width: 767px) {
+  .vision-glass {
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  [data-theme='dark'] .vision-glass,
+  :root:not([data-theme='light']) .vision-glass {
+    background: rgba(25, 32, 40, 0.6);
+  }
+  [data-theme='light'] .vision-glass {
+    background: rgba(255, 255, 255, 0.86);
+  }
+}
+
+/* Ambient glow blobs (static, behind content) */
+.vision-ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vision-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  will-change: auto;
+}
+
+.vision-glow-tl {
+  top: -12%;
+  left: -8%;
+  width: 48vw;
+  height: 48vw;
+  max-width: 680px;
+  max-height: 680px;
+  background: radial-gradient(circle, var(--vision-glow-green) 0%, transparent 70%);
+}
+
+.vision-glow-tr {
+  top: -10%;
+  right: -10%;
+  width: 44vw;
+  height: 44vw;
+  max-width: 620px;
+  max-height: 620px;
+  background: radial-gradient(circle, var(--vision-glow-cyan) 0%, transparent 70%);
+}
+
+.vision-glow-bl {
+  bottom: -14%;
+  left: 14%;
+  width: 46vw;
+  height: 46vw;
+  max-width: 640px;
+  max-height: 640px;
+  background: radial-gradient(circle, var(--vision-glow-amber) 0%, transparent 72%);
+}
+
+.vision-glow-br {
+  bottom: -16%;
+  right: -8%;
+  width: 48vw;
+  height: 48vw;
+  max-width: 680px;
+  max-height: 680px;
+  background: radial-gradient(circle, var(--vision-glow-deep-green) 0%, transparent 70%);
+}
+
+/* Surface entry animation */
+@keyframes vision-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vision-enter {
+  animation: vision-enter var(--vision-transition-surface) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Scrollbar subtlety */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--vision-glass-border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vision-text-muted);
+}
+
+/* Form controls */
+.vision-control {
+  background: var(--vision-glass-input);
+  border: 1px solid var(--vision-glass-border);
+  color: var(--vision-text);
+  border-radius: var(--vision-radius);
+  transition:
+    border-color var(--vision-transition-state),
+    box-shadow var(--vision-transition-state),
+    background-color var(--vision-transition-state);
+}
+
+.vision-control::placeholder {
+  color: var(--vision-text-muted);
+}
+
+.vision-control:focus-visible {
+  outline: none;
+  border-color: var(--vision-primary);
+  box-shadow: 0 0 0 3px var(--vision-primary-soft);
+}
+
+.vision-control[aria-invalid='true'] {
+  border-color: var(--vision-error);
+  box-shadow: 0 0 0 3px var(--vision-error-soft);
+}
+
+/* Navigation active link styling */
+.vision-nav-active {
+  background: var(--vision-primary-soft);
+  color: var(--vision-primary);
+  border: 1px solid var(--vision-primary-border);
+}
+
+.vision-nav-inactive {
+  color: var(--vision-text-secondary);
+  border: 1px solid transparent;
+}
+
+.vision-nav-inactive:hover {
+  background: var(--vision-glass-row-hover);
+  color: var(--vision-text);
+}
+
+/* Focus ring helper */
+.vision-focus-ring:focus-visible {
+  outline: 2px solid var(--vision-primary);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar hiding for filter pill strips */
+.vision-no-scrollbar {
+  scrollbar-width: none;
+}
+
+.vision-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

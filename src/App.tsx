@@ -1,20 +1,38 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import PlaceholderPage from './pages/PlaceholderPage'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppShell } from './components/layout/AppShell'
+import { AuthLayout } from './components/layout/AuthLayout'
+import { AcademicsPage } from './pages/AcademicsPage'
+import { AnalyticsPage } from './pages/AnalyticsPage'
+import { AttendancePage } from './pages/AttendancePage'
+import { LoginPage } from './pages/auth/LoginPage'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
+import { SignupPage } from './pages/auth/SignupPage'
+import { CalendarPage } from './pages/CalendarPage'
+import { HomePage } from './pages/HomePage'
+import { SettingsPage } from './pages/SettingsPage'
+import { TasksPage } from './pages/TasksPage'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<PlaceholderPage title="Login" route="/login" />} />
-        <Route path="/signup" element={<PlaceholderPage title="Signup" route="/signup" />} />
-        <Route path="/reset-password" element={<PlaceholderPage title="Reset Password" route="/reset-password" />} />
-        <Route path="/" element={<PlaceholderPage title="Home" route="/" />} />
-        <Route path="/attendance" element={<PlaceholderPage title="Attendance" route="/attendance" />} />
-        <Route path="/academics" element={<PlaceholderPage title="Academics" route="/academics" />} />
-        <Route path="/calendar" element={<PlaceholderPage title="Calendar" route="/calendar" />} />
-        <Route path="/tasks" element={<PlaceholderPage title="Tasks" route="/tasks" />} />
-        <Route path="/analytics" element={<PlaceholderPage title="Analytics" route="/analytics" />} />
-        <Route path="/settings" element={<PlaceholderPage title="Settings" route="/settings" />} />
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        <Route element={<AppShell />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/attendance" element={<AttendancePage />} />
+          <Route path="/academics" element={<AcademicsPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )
