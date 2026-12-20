@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
+import {
+  HolidaysSection,
+  SemesterSection,
+  SubjectsSection,
+  TimetableSection,
+} from '../components/settings'
 import {
   Badge,
   Button,
@@ -10,45 +16,73 @@ import {
   Input,
   Modal,
 } from '../components/ui'
+import { useAcademic } from '../contexts/AcademicContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import {
-  MOCK_HOLIDAYS,
-  MOCK_SEMESTER,
-  MOCK_SUBJECTS,
-  MOCK_TIMETABLE,
-  getSubjectById,
-} from '../data/mockData'
-
-const DAY_NAMES: Record<number, string> = {
-  1: 'Mon',
-  2: 'Tue',
-  3: 'Wed',
-  4: 'Thu',
-  5: 'Fri',
-}
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
-  const { user, profile, signOut, updateProfileName, deleteAccount } = useAuth()
+  const {
+    user,
+    profile,
+    signOut,
+    updateProfileName,
+    updateDefaultAttendanceTarget,
+    deleteAccount,
+  } = useAuth()
+  const { activeSemester, subjects, error: academicError } = useAcademic()
   const navigate = useNavigate()
+
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [nameSaved, setNameSaved] = useState(false)
   const [savingName, setSavingName] = useState(false)
-  const [defaultTarget, setDefaultTarget] = useState(String(MOCK_SEMESTER.defaultAttendanceTarget))
+
+  const [defaultTarget, setDefaultTarget] = useState(() =>
+    String(Number(profile?.default_attendance_target ?? 75)),
+  )
+  const [targetError, setTargetError] = useState<string | null>(null)
+  const [targetSaved, setTargetSaved] = useState(false)
+  const [savingTarget, setSavingTarget] = useState(false)
+
   const [notifyDeadlines, setNotifyDeadlines] = useState(true)
   const [notifyAttendance, setNotifyAttendance] = useState(true)
   const [notifyExams, setNotifyExams] = useState(true)
 
+  useEffect(() => {
+    if (profile) {
+      setDefaultTarget(String(Number(profile.default_attendance_target)))
+    }
+  }, [profile])
+
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Student'
   const displayEmail = user?.email ?? '—'
+  const persistedTarget = Number(profile?.default_attendance_target ?? 75)
+
+  const handleSaveTarget = async () => {
+    setTargetError(null)
+    setTargetSaved(false)
+    const num = Number(defaultTarget)
+    if (!Number.isFinite(num) || num < 0 || num > 100) {
+      setTargetError('Enter a percentage between 0 and 100.')
+      return
+    }
+    setSavingTarget(true)
+    const result = await updateDefaultAttendanceTarget(num)
+    setSavingTarget(false)
+    if (result.error) {
+      setTargetError(result.error)
+      return
+    }
+    setTargetSaved(true)
+  }
 
   const handleStartEditName = () => {
     setNameDraft(displayName)
@@ -105,8 +139,17 @@ export function SettingsPage() {
     <div className="vision-enter flex flex-col gap-6">
       <PageHeader
         title="Settings"
-        subtitle="Manage semester setup, attendance rules, appearance, backups, and account preferences"
+        subtitle="Manage semester setup, subjects, weekly timetable, holidays, attendance rules, appearance, and your account"
       />
+
+      {academicError && (
+        <div
+          role="alert"
+          className="vision-glass-row border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-4 py-3 text-[13px] text-[var(--vision-error)]"
+        >
+          {academicError}
+        </div>
+      )}
 
       {/* Appearance — live theme toggle wired to ThemeContext */}
       <GlassCard>
@@ -114,7 +157,8 @@ export function SettingsPage() {
           <div>
             <h2 className="text-[18px] font-bold text-[var(--vision-text)]">Appearance</h2>
             <p className="mt-0.5 text-[13px] text-[var(--vision-text-muted)]">
-              Dark glass is default. Theme preference is saved locally under <code className="vision-tabular">vision-theme</code>.
+              Dark glass is default. Theme preference is saved locally under{' '}
+              <code className="vision-tabular">vision-theme</code>.
             </p>
           </div>
           <div className="inline-flex rounded-full border border-[var(--vision-glass-border)] bg-[var(--vision-glass-row)] p-1">
@@ -148,168 +192,94 @@ export function SettingsPage() {
         </div>
       </GlassCard>
 
-      {/* Semester Details & Attendance Requirements */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <GlassCard>
-          <h2 className="mb-4 text-[18px] font-bold text-[var(--vision-text)]">
-            Semester Details
-          </h2>
-          <div className="flex flex-col gap-3.5">
-            <Input label="Semester name" defaultValue={MOCK_SEMESTER.name} />
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <Input label="Start date" type="date" defaultValue={MOCK_SEMESTER.startDate} />
-              <Input label="End date" type="date" defaultValue={MOCK_SEMESTER.endDate} />
-            </div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <Input label="Mid-Sem exams" type="date" defaultValue={MOCK_SEMESTER.midSemStart} />
-              <Input label="End-Sem exams" type="date" defaultValue={MOCK_SEMESTER.endSemStart} />
-            </div>
-            <p className="text-[12px] text-[var(--vision-text-muted)]">
-              Default working days: Monday–Friday. Weekends are excluded unless an extra lecture is added.
-            </p>
-          </div>
-        </GlassCard>
+      {/* Live Semester Management */}
+      <SemesterSection />
 
-        <GlassCard>
-          <h2 className="mb-4 text-[18px] font-bold text-[var(--vision-text)]">
-            Attendance Requirements
-          </h2>
-          <div className="flex flex-col gap-4">
-            <Input
-              label="Global default minimum attendance (%)"
-              type="number"
-              min={1}
-              max={100}
-              value={defaultTarget}
-              onChange={(e) => setDefaultTarget(e.target.value)}
-              hint="Applied to new subjects. Individual subjects can override this threshold."
-            />
-            <div className="flex flex-col gap-2">
-              <span className="text-[12px] font-semibold text-[var(--vision-text-secondary)]">
-                Per-subject thresholds
-              </span>
-              {MOCK_SUBJECTS.map((subject) => (
-                <GlassRow key={subject.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="truncate text-[13px] text-[var(--vision-text)]">
-                    <span className="vision-tabular mr-2 font-semibold text-[var(--vision-text-muted)]">
-                      {subject.code}
-                    </span>
-                    {subject.name}
-                  </span>
-                  <Badge
-                    tone={subject.minAttendancePct !== 75 ? 'secondary' : 'primary'}
-                    mono
-                  >
-                    {subject.minAttendancePct}%
-                  </Badge>
-                </GlassRow>
-              ))}
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Subjects & Credits + Holidays */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <GlassCard>
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-[18px] font-bold text-[var(--vision-text)]">
-              Subjects &amp; Credits
-            </h2>
-            <Badge tone="neutral" mono>
-              {MOCK_SUBJECTS.reduce((s, sub) => s + sub.credits, 0)} credits total
-            </Badge>
-          </div>
-          <div className="flex flex-col gap-2">
-            {MOCK_SUBJECTS.map((subject) => (
-              <GlassRow key={subject.id} className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="h-3 w-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: subject.color }}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px] font-semibold text-[var(--vision-text)]">
-                      {subject.code} · {subject.name}
-                    </div>
-                    <div className="text-[11px] text-[var(--vision-text-muted)]">
-                      {subject.faculty} · {subject.room}
-                    </div>
-                  </div>
-                </div>
-                <span className="vision-tabular shrink-0 text-[12px] font-semibold text-[var(--vision-text-secondary)]">
-                  {subject.credits} cr
-                </span>
-              </GlassRow>
-            ))}
-          </div>
-        </GlassCard>
-
-        <GlassCard>
-          <h2 className="mb-4 text-[18px] font-bold text-[var(--vision-text)]">
-            Holidays &amp; Non-Teaching Days
-          </h2>
-          <div className="flex flex-col gap-2">
-            {MOCK_HOLIDAYS.map((hol) => (
-              <GlassRow key={hol.id} className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="truncate text-[13px] font-semibold text-[var(--vision-text)]">
-                    {hol.title}
-                  </div>
-                  <div className="vision-tabular text-[11px] text-[var(--vision-text-muted)]">
-                    {hol.displayDate}
-                  </div>
-                </div>
-                <Badge tone="neutral">{hol.type}</Badge>
-              </GlassRow>
-            ))}
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Weekly Timetable overview */}
+      {/* Attendance Requirements & Global Default */}
       <GlassCard>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[18px] font-bold text-[var(--vision-text)]">Weekly Timetable</h2>
-            <p className="text-[12px] text-[var(--vision-text-muted)]">
-              Editing recurring rules only regenerates future pending lectures.
-            </p>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            <div>
+              <h2 className="text-[18px] font-bold text-[var(--vision-text)]">
+                Attendance Requirements
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[var(--vision-text-muted)]">
+                Set your global default minimum attendance percentage (applied to newly created subjects; overridable per subject).
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Input
+                  label="Global default minimum attendance (%)"
+                  type="number"
+                  step="0.5"
+                  min={0}
+                  max={100}
+                  value={defaultTarget}
+                  onChange={(e) => {
+                    setDefaultTarget(e.target.value)
+                    setTargetSaved(false)
+                  }}
+                  error={targetError ?? undefined}
+                  disabled={savingTarget}
+                />
+              </div>
+              <Button
+                variant="primary"
+                icon="save"
+                disabled={savingTarget}
+                onClick={handleSaveTarget}
+              >
+                {savingTarget ? 'Saving...' : 'Save target'}
+              </Button>
+            </div>
+            {targetSaved && (
+              <p className="text-[12px] text-[var(--vision-primary)]" role="status">
+                Default attendance target saved ({persistedTarget}%).
+              </p>
+            )}
           </div>
-          <Button variant="secondary" size="sm" icon="edit_calendar" disabled>
-            Edit rules (Phase 3)
-          </Button>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {[1, 2, 3, 4, 5].map((day) => {
-            const slots = MOCK_TIMETABLE.filter((s) => s.dayOfWeek === day)
-            return (
-              <GlassRow key={day} className="flex flex-col gap-2">
-                <div className="text-[12px] font-bold tracking-[0.04em] text-[var(--vision-text-secondary)] uppercase">
-                  {DAY_NAMES[day]}
-                </div>
-                {slots.map((slot) => {
-                  const subject = getSubjectById(slot.subjectId)
-                  return (
-                    <div
-                      key={slot.id}
-                      className="rounded-[10px] border border-[var(--vision-glass-border-subtle)] bg-[var(--vision-surface-lowest)]/35 px-2.5 py-1.5"
-                    >
-                      <div className="vision-tabular text-[11px] font-semibold text-[var(--vision-primary)]">
-                        {subject?.code}
-                      </div>
-                      <div className="vision-tabular text-[11px] text-[var(--vision-text-muted)]">
-                        {slot.startTime}–{slot.endTime}
-                      </div>
-                    </div>
-                  )
-                })}
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[12px] font-semibold text-[var(--vision-text-secondary)]">
+              Per-subject thresholds{activeSemester ? ` · ${activeSemester.name}` : ''}
+            </span>
+            {subjects.length === 0 ? (
+              <GlassRow className="text-[13px] text-[var(--vision-text-muted)]">
+                {activeSemester
+                  ? 'Add subjects below to review or override their minimum attendance thresholds.'
+                  : 'Create an active semester first to manage per-subject thresholds.'}
               </GlassRow>
-            )
-          })}
+            ) : (
+              subjects.map((subject) => {
+                const pct = Number(subject.min_attendance_pct)
+                return (
+                  <GlassRow key={subject.id} className="flex items-center justify-between gap-2 py-2">
+                    <span className="truncate text-[13px] text-[var(--vision-text)]">
+                      <span className="vision-tabular mr-2 font-semibold text-[var(--vision-text-muted)]">
+                        {subject.code}
+                      </span>
+                      {subject.name}
+                    </span>
+                    <Badge tone={pct !== persistedTarget ? 'secondary' : 'primary'} mono>
+                      {pct}%
+                    </Badge>
+                  </GlassRow>
+                )
+              })
+            )}
+          </div>
         </div>
       </GlassCard>
+
+      {/* Live Subjects & Holidays */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <SubjectsSection />
+        <HolidaysSection />
+      </div>
+
+      {/* Live Weekly Timetable */}
+      <TimetableSection />
 
       {/* Notifications & Export */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -374,7 +344,7 @@ export function SettingsPage() {
               Export &amp; Backup
             </h2>
             <p className="mt-1 text-[13px] text-[var(--vision-text-muted)]">
-              Download your semester data as JSON backup or export a PDF semester summary once connected in Phase 4.
+              Download your semester data as JSON backup or export a PDF semester summary in a later phase.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -486,7 +456,9 @@ export function SettingsPage() {
       >
         <div className="flex flex-col gap-4">
           <p className="text-[13px] leading-6 text-[var(--vision-text-secondary)]">
-            This action cannot be undone. Type <strong className="vision-tabular text-[var(--vision-error)]">DELETE</strong> below to confirm permanent deletion of <strong>{displayEmail}</strong> and all associated data.
+            This action cannot be undone. Type{' '}
+            <strong className="vision-tabular text-[var(--vision-error)]">DELETE</strong> below to
+            confirm permanent deletion of <strong>{displayEmail}</strong> and all associated data.
           </p>
           <Input
             label="Confirmation"

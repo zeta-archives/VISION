@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useAcademic } from '../../contexts/AcademicContext'
 import { useAuth } from '../../contexts/AuthContext'
-import { MOCK_SEMESTER } from '../../data/mockData'
 import { Button, Icon } from '../ui'
 
 type NavItem = {
@@ -29,9 +29,9 @@ const MOBILE_PRIMARY_ITEMS: NavItem[] = [
 
 const MORE_ROUTES = new Set(['/academics', '/analytics', '/settings'])
 
-function BrandBlock() {
+function BrandBlock({ subtitle }: { subtitle: string }) {
   return (
-    <div className="flex items-center gap-3 px-2">
+    <div className="flex min-w-0 items-center gap-3 px-2">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[var(--vision-primary-border)] bg-[var(--vision-primary-soft)]">
         <span className="material-symbols-outlined text-[20px] text-[var(--vision-primary)]" aria-hidden="true">
           visibility
@@ -44,8 +44,8 @@ function BrandBlock() {
         >
           VISION
         </div>
-        <div className="truncate text-[11px] font-medium text-[var(--vision-text-muted)]">
-          {MOCK_SEMESTER.shortLabel}
+        <div className="truncate whitespace-nowrap text-[11px] font-medium text-[var(--vision-text-muted)]">
+          {subtitle}
         </div>
       </div>
     </div>
@@ -138,8 +138,11 @@ export function Sidebar() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const { user, profile, signOut } = useAuth()
+  const { activeSemester } = useAcademic()
   const navigate = useNavigate()
   const location = useLocation()
+
+  const semesterSubtitle = activeSemester?.name ?? 'No active semester'
 
   const email = user?.email ?? ''
   const emailPrefix = email ? email.split('@')[0] : 'Student'
@@ -184,7 +187,7 @@ export function Sidebar() {
         aria-label="Sidebar"
       >
         <div className="flex flex-col gap-6">
-          <BrandBlock />
+          <BrandBlock subtitle={semesterSubtitle} />
           <NavList />
         </div>
         <ProfileFooter
@@ -198,7 +201,7 @@ export function Sidebar() {
 
       {/* Mobile / tablet compact top bar */}
       <header className="vision-glass-nav sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3 lg:hidden">
-        <BrandBlock />
+        <BrandBlock subtitle={semesterSubtitle} />
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -226,7 +229,7 @@ export function Sidebar() {
           <aside className="vision-glass-modal relative z-10 flex h-full w-[272px] max-w-[82vw] flex-col justify-between border-r px-4 py-5">
             <div className="flex flex-col gap-6 overflow-y-auto">
               <div className="flex items-center justify-between gap-2">
-                <BrandBlock />
+                <BrandBlock subtitle={semesterSubtitle} />
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}

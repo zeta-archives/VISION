@@ -274,6 +274,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [currentUserId],
   )
 
+  const updateDefaultAttendanceTarget = useCallback(
+    async (target: number): Promise<AuthActionResult> => {
+      if (!supabase || !currentUserId) {
+        return { error: 'You must be signed in to update attendance preferences.' }
+      }
+
+      const numericTarget = Number(target)
+      if (!Number.isFinite(numericTarget) || numericTarget < 0 || numericTarget > 100) {
+        return { error: 'Enter a percentage between 0 and 100.' }
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ default_attendance_target: numericTarget })
+        .eq('id', currentUserId)
+        .select('id, full_name, default_attendance_target, theme_preference')
+        .single()
+
+      if (error) {
+        return { error: normalizeAuthError(error.message) }
+      }
+
+      if (data) {
+        setProfile({
+          id: data.id,
+          full_name: data.full_name,
+          default_attendance_target: Number(data.default_attendance_target),
+          theme_preference: data.theme_preference === 'light' ? 'light' : 'dark',
+        })
+      }
+
+      return { error: null }
+    },
+    [currentUserId],
+  )
+
   const deleteAccount = useCallback(async (): Promise<AuthActionResult> => {
     if (!supabase || !currentUserId) {
       return { error: 'You must be signed in to delete your account.' }
@@ -316,6 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordForEmail,
       updatePassword,
       updateProfileName,
+      updateDefaultAttendanceTarget,
       deleteAccount,
       refreshProfile,
       clearPasswordRecovery,
@@ -332,6 +369,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordForEmail,
       updatePassword,
       updateProfileName,
+      updateDefaultAttendanceTarget,
       deleteAccount,
       refreshProfile,
       clearPasswordRecovery,

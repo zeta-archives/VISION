@@ -393,7 +393,7 @@ export function HomePage() {
         open={extraModalOpen}
         onClose={() => setExtraModalOpen(false)}
         title="Add Extra Lecture"
-        description="UI preview — extra lectures will persist to Supabase in Phase 3."
+        description="Preview form — extra lecture persistence connects with the Attendance module in a later phase."
         footer={
           <>
             <Button variant="quiet" onClick={() => setExtraModalOpen(false)}>

@@ -25,6 +25,7 @@ export type AuthContextValue = {
   resetPasswordForEmail: (email: string) => Promise<AuthActionResult>
   updatePassword: (newPassword: string) => Promise<AuthActionResult>
   updateProfileName: (fullName: string) => Promise<AuthActionResult>
+  updateDefaultAttendanceTarget: (target: number) => Promise<AuthActionResult>
   deleteAccount: () => Promise<AuthActionResult>
   refreshProfile: () => Promise<void>
   clearPasswordRecovery: () => void

@@ -1,4 +1,5 @@
 import { useEffect, useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from './Button'
 
 type ModalProps = {
@@ -42,11 +43,11 @@ export function Modal({
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!open || typeof document === 'undefined') return null
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -58,10 +59,10 @@ export function Modal({
         aria-hidden="true"
       />
       <div
-        className={`vision-glass-modal vision-enter relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[24px] sm:max-h-[86dvh] sm:rounded-[22px] ${maxWidthClass}`}
+        className={`vision-glass-modal vision-enter relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[24px] sm:rounded-[22px] ${maxWidthClass}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--vision-glass-border-subtle)] px-5 py-4 sm:px-6">
-          <div>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--vision-glass-border-subtle)] px-5 py-4 sm:px-6">
+          <div className="min-w-0">
             <h2
               id={titleId}
               className="text-[18px] font-bold leading-6 text-[var(--vision-text)]"
@@ -86,13 +87,14 @@ export function Modal({
             className="h-9 w-9 shrink-0 p-0"
           />
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--vision-glass-border-subtle)] px-5 py-3.5 sm:px-6">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--vision-glass-border-subtle)] px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
