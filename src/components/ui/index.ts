@@ -1,5 +1,6 @@
 export { Badge, type BadgeTone } from './Badge'
 export { Button, type ButtonSize, type ButtonVariant } from './Button'
+export { ErrorBoundary } from './ErrorBoundary'
 export { GlassCard } from './GlassCard'
 export { GlassRow } from './GlassRow'
 export { Icon } from './Icon'

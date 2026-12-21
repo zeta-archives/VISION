@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import type {
   Assessment,
   Assignment,
+  Holiday,
   Lecture,
   Revision,
   Semester,
@@ -13,6 +14,8 @@ import type {
 import { calculateSubjectAttendance, calculateAttendanceStats } from '../utils/attendance'
 import { computeAssessmentsBreakdown, computeSyllabusBreakdown } from '../utils/analytics'
 import { formatLocalDateDisplay, getTodayLocalISO } from '../utils/lectureGenerator'
+import { formatLocalDateTimeDisplay } from './assignments'
+import { normalizeTimeToHHMM } from './timetable'
 
 export type BackupPayload = {
   app: 'VISION'
@@ -187,6 +190,7 @@ export function openPrintableSemesterReport(params: {
   defaultTarget: number
   semester: Semester
   subjects: Subject[]
+  holidays: Holiday[]
   lectures: Lecture[]
   topics: SyllabusTopic[]
   assignments: Assignment[]
@@ -200,6 +204,7 @@ export function openPrintableSemesterReport(params: {
     defaultTarget,
     semester,
     subjects,
+    holidays,
     lectures,
     topics,
     assignments,
@@ -208,6 +213,8 @@ export function openPrintableSemesterReport(params: {
     assessments,
   } = params
 
+  const todayIso = getTodayLocalISO()
+  const nowMs = Date.now()
   const overallAtt = calculateAttendanceStats(lectures, defaultTarget)
   const syllabus = computeSyllabusBreakdown(subjects, topics)
   const marks = computeAssessmentsBreakdown(subjects, assessments)
@@ -217,6 +224,124 @@ export function openPrintableSemesterReport(params: {
   const tasksDone = tasks.filter((t) => t.is_completed).length
   const revisionsDone = revisions.filter((r) => r.is_completed).length
   const subjectsById = new Map(subjects.map((s) => [s.id, s]))
+  const topicsById = new Map(topics.map((t) => [t.id, t]))
+
+  const needsRevisionTopics = topics.filter((t) => t.status === 'needs_revision')
+  const needsRevisionRows = needsRevisionTopics
+    .map((t) => {
+      const sub = subjectsById.get(t.subject_id)
+      return `
+        <tr>
+          <td>${escapeHtml(sub?.code ?? '—')}</td>
+          <td>${escapeHtml(t.title)}</td>
+        </tr>`
+    })
+    .join('')
+
+  type ReportDeadlineRow = {
+    sortKey: string
+    kind: string
+    subject: string
+    title: string
+    dueLabel: string
+    overdue: boolean
+  }
+
+  const deadlineRowsList: ReportDeadlineRow[] = []
+
+  for (const a of assignments) {
+    if (a.status === 'submitted' || a.status === 'completed') continue
+    const dueMs = new Date(a.due_at).getTime()
+    const overdue = Number.isFinite(dueMs) && dueMs < nowMs
+    const sub = subjectsById.get(a.subject_id)
+    deadlineRowsList.push({
+      sortKey: Number.isFinite(dueMs) ? String(dueMs).padStart(16, '0') : '9999999999999999',
+      kind: 'Assignment',
+      subject: sub?.code ?? '—',
+      title: a.title,
+      dueLabel: formatLocalDateTimeDisplay(a.due_at),
+      overdue,
+    })
+  }
+
+  for (const t of tasks) {
+    if (t.is_completed) continue
+    // Due today stays upcoming, not overdue.
+    const overdue = t.due_date !== null && t.due_date < todayIso
+    const sub = t.subject_id ? subjectsById.get(t.subject_id) : undefined
+    deadlineRowsList.push({
+      sortKey: t.due_date ? `d:${t.due_date}` : 'z:undated',
+      kind: 'Task',
+      subject: sub?.code ?? 'General',
+      title: t.title,
+      dueLabel: t.due_date ? formatLocalDateDisplay(t.due_date) : 'No due date',
+      overdue,
+    })
+  }
+
+  for (const r of revisions) {
+    if (r.is_completed) continue
+    const overdue = r.scheduled_date < todayIso
+    const sub = subjectsById.get(r.subject_id)
+    const topic = topicsById.get(r.topic_id)
+    const time = r.scheduled_time ? normalizeTimeToHHMM(r.scheduled_time) : null
+    deadlineRowsList.push({
+      sortKey: `d:${r.scheduled_date}${time ? `T${time}` : ''}`,
+      kind: 'Revision',
+      subject: sub?.code ?? '—',
+      title: topic?.title ?? 'Scheduled revision',
+      dueLabel: time
+        ? `${formatLocalDateDisplay(r.scheduled_date)} · ${time}`
+        : formatLocalDateDisplay(r.scheduled_date),
+      overdue,
+    })
+  }
+
+  deadlineRowsList.sort((a, b) => {
+    if (a.overdue !== b.overdue) return a.overdue ? -1 : 1
+    return a.sortKey.localeCompare(b.sortKey)
+  })
+
+  const deadlineRows = deadlineRowsList
+    .map(
+      (item) => `
+        <tr class="${item.overdue ? 'overdue-row' : ''}">
+          <td>${escapeHtml(item.kind)}</td>
+          <td>${escapeHtml(item.subject)}</td>
+          <td>${escapeHtml(item.title)}</td>
+          <td>${escapeHtml(item.dueLabel)}</td>
+          <td>${item.overdue ? '<span class="badge-overdue">Overdue</span>' : '<span class="badge-upcoming">Upcoming</span>'}</td>
+        </tr>`,
+    )
+    .join('')
+
+  const milestoneRows = [
+    { label: 'Semester Start', date: semester.start_date },
+    ...(semester.mid_sem_start ? [{ label: 'Mid-Sem Exams', date: semester.mid_sem_start }] : []),
+    ...(semester.end_sem_start ? [{ label: 'End-Sem Exams', date: semester.end_sem_start }] : []),
+    { label: 'Semester End', date: semester.end_date },
+  ]
+    .map(
+      (m) => `
+        <tr>
+          <td>${escapeHtml(m.label)}</td>
+          <td>${escapeHtml(formatLocalDateDisplay(m.date))}</td>
+          <td class="num">${escapeHtml(m.date)}</td>
+        </tr>`,
+    )
+    .join('')
+
+  const sortedHolidays = [...holidays].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date))
+  const holidayRows = sortedHolidays
+    .map(
+      (h) => `
+        <tr>
+          <td>${escapeHtml(formatLocalDateDisplay(h.holiday_date))}</td>
+          <td>${escapeHtml(h.title)}</td>
+          <td>${escapeHtml(h.type.replace('_', ' '))}</td>
+        </tr>`,
+    )
+    .join('')
 
   const subjectRows = subjects
     .map((sub) => {
@@ -273,6 +398,10 @@ export function openPrintableSemesterReport(params: {
     th { background: #f4f5f7; font-size: 11px; text-transform: uppercase; color: #444; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .empty { color: #666; font-size: 13px; padding: 8px 0; }
+    .overdue-row td { background: #fff5f5; }
+    .badge-overdue { color: #a61b1b; font-weight: 700; font-size: 11px; text-transform: uppercase; }
+    .badge-upcoming { color: #1e6d00; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    h3 { font-size: 13.5px; margin: 16px 0 6px; color: #333; }
     @media print { body { margin: 16px; } }
   </style>
 </head>
@@ -280,7 +409,7 @@ export function openPrintableSemesterReport(params: {
   <h1>VISION — Semester Summary Report</h1>
   <div class="meta">
     <strong>${escapeHtml(semester.name)}</strong> (${escapeHtml(semester.start_date)} to ${escapeHtml(semester.end_date)})<br/>
-    ${escapeHtml(userName)} · ${escapeHtml(userEmail)} · Generated ${escapeHtml(formatLocalDateDisplay(getTodayLocalISO()))}
+    ${escapeHtml(userName)} · ${escapeHtml(userEmail)} · Generated ${escapeHtml(formatLocalDateDisplay(todayIso))}
   </div>
 
   <div class="kpis">
@@ -311,6 +440,15 @@ export function openPrintableSemesterReport(params: {
           <tbody>${subjectRows}</tbody>
         </table>`
   }
+  ${
+    needsRevisionTopics.length === 0
+      ? ''
+      : `<h3>Topics Marked Needs Revision (${needsRevisionTopics.length})</h3>
+        <table>
+          <thead><tr><th>Subject</th><th>Topic</th></tr></thead>
+          <tbody>${needsRevisionRows}</tbody>
+        </table>`
+  }
 
   <h2>Work &amp; Revisions Summary</h2>
   <table>
@@ -321,6 +459,16 @@ export function openPrintableSemesterReport(params: {
       <tr><td>Scheduled Revisions</td><td class="num">${revisionsDone}</td><td class="num">${revisions.length}</td></tr>
     </tbody>
   </table>
+
+  <h3>Active Deadlines &amp; Upcoming Revisions (${deadlineRowsList.length})</h3>
+  ${
+    deadlineRowsList.length === 0
+      ? '<p class="empty">No active deadlines or pending revisions.</p>'
+      : `<table>
+          <thead><tr><th>Type</th><th>Subject</th><th>Item</th><th>Due / Scheduled</th><th>Status</th></tr></thead>
+          <tbody>${deadlineRows}</tbody>
+        </table>`
+  }
 
   <h2>Assessments &amp; Marks</h2>
   ${
@@ -335,6 +483,21 @@ export function openPrintableSemesterReport(params: {
             ? `<p class="meta" style="margin-top:8px;">Weighted score across configured entries: <strong>${marks.weightedEarned} / ${marks.weightedPossible}%</strong> (partial weightage is not a final grade).</p>`
             : ''
         }`
+  }
+
+  <h2>Milestones &amp; Holidays</h2>
+  <table>
+    <thead><tr><th>Milestone</th><th>Date</th><th class="num">ISO</th></tr></thead>
+    <tbody>${milestoneRows}</tbody>
+  </table>
+  ${
+    sortedHolidays.length === 0
+      ? '<p class="empty">No holidays or days off recorded for this semester.</p>'
+      : `<h3>Holidays &amp; Days Off (${sortedHolidays.length})</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Title</th><th>Type</th></tr></thead>
+          <tbody>${holidayRows}</tbody>
+        </table>`
   }
 </body>
 </html>`

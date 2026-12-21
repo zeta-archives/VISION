@@ -33,9 +33,33 @@ export function SettingsPage() {
     updateDefaultAttendanceTarget,
     deleteAccount,
   } = useAuth()
-  const { activeSemester, subjects, lectures, error: academicError } = useAcademic()
-  const { topics, revisions, assessments } = useAcademicsData()
-  const { assignments, tasks } = useTasksData()
+  const {
+    activeSemester,
+    subjects,
+    holidays,
+    lectures,
+    error: academicError,
+    sectionErrors: academicSectionErrors,
+  } = useAcademic()
+  const {
+    topics,
+    revisions,
+    assessments,
+    sectionErrors: academicsSectionErrors,
+  } = useAcademicsData()
+  const { assignments, tasks, sectionErrors: tasksSectionErrors } = useTasksData()
+
+  const reportDataErrors = [
+    academicSectionErrors.subjects ? `Subjects: ${academicSectionErrors.subjects}` : null,
+    academicSectionErrors.holidays ? `Holidays: ${academicSectionErrors.holidays}` : null,
+    academicSectionErrors.lectures ? `Lectures: ${academicSectionErrors.lectures}` : null,
+    academicsSectionErrors.topics ? `Syllabus topics: ${academicsSectionErrors.topics}` : null,
+    academicsSectionErrors.revisions ? `Revisions: ${academicsSectionErrors.revisions}` : null,
+    academicsSectionErrors.assessments ? `Assessments: ${academicsSectionErrors.assessments}` : null,
+    tasksSectionErrors.assignments ? `Assignments: ${tasksSectionErrors.assignments}` : null,
+    tasksSectionErrors.tasks ? `Tasks: ${tasksSectionErrors.tasks}` : null,
+  ].filter((item): item is string => item !== null)
+  const hasReportErrors = reportDataErrors.length > 0
   const navigate = useNavigate()
 
   const [exportingJson, setExportingJson] = useState(false)
@@ -158,6 +182,13 @@ export function SettingsPage() {
       })
       return
     }
+    if (hasReportErrors) {
+      setExportFeedback({
+        tone: 'error',
+        text: 'Cannot print a complete report while some semester data failed to load. Retry or fix the error above first.',
+      })
+      return
+    }
     setExportFeedback(null)
     setExportingReport(true)
     const result = openPrintableSemesterReport({
@@ -166,6 +197,7 @@ export function SettingsPage() {
       defaultTarget: persistedTarget,
       semester: activeSemester,
       subjects,
+      holidays,
       lectures,
       topics,
       assignments,
@@ -412,6 +444,15 @@ export function SettingsPage() {
               Download a full JSON backup of all 13 account tables or open a printable semester summary report (Save as PDF via your browser).
             </p>
           </div>
+          {activeSemester && hasReportErrors && (
+            <div
+              role="alert"
+              className="vision-glass-row border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] px-3.5 py-2.5 text-[12px] text-[var(--vision-error)]"
+            >
+              <strong className="font-semibold">Semester Report paused:</strong> some data failed to
+              load ({reportDataErrors.join('; ')}). JSON backup still fetches directly from Supabase.
+            </div>
+          )}
           {exportFeedback && (
             <div
               role={exportFeedback.tone === 'error' ? 'alert' : 'status'}
@@ -436,7 +477,7 @@ export function SettingsPage() {
             <Button
               variant="secondary"
               icon="picture_as_pdf"
-              disabled={!activeSemester || exportingReport}
+              disabled={!activeSemester || hasReportErrors || exportingReport}
               onClick={handleExportReport}
             >
               {exportingReport ? 'Preparing...' : 'Semester Report (PDF)'}
