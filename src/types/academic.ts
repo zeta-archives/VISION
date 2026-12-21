@@ -107,6 +107,63 @@ export type AcademicsSectionErrors = {
   assessments: string | null
 }
 
+export type PriorityLevel = 'low' | 'medium' | 'high'
+
+export type AssignmentStatus = 'not_started' | 'in_progress' | 'submitted' | 'completed'
+
+export type Assignment = {
+  id: string
+  user_id: string
+  semester_id: string
+  subject_id: string
+  title: string
+  description: string | null
+  due_at: string // UTC ISO TIMESTAMPTZ
+  priority: PriorityLevel
+  status: AssignmentStatus
+  reference_url: string | null
+  created_at: string
+}
+
+export type AssignmentInput = {
+  semester_id: string
+  subject_id: string
+  title: string
+  description: string | null
+  due_at: string // UTC ISO TIMESTAMPTZ
+  priority: PriorityLevel
+  status: AssignmentStatus
+  reference_url: string | null
+}
+
+export type Task = {
+  id: string
+  user_id: string
+  semester_id: string
+  subject_id: string | null
+  title: string
+  details: string | null
+  due_date: string | null // YYYY-MM-DD
+  priority: PriorityLevel
+  is_completed: boolean
+  created_at: string
+}
+
+export type TaskInput = {
+  semester_id: string
+  subject_id: string | null
+  title: string
+  details: string | null
+  due_date: string | null // YYYY-MM-DD
+  priority: PriorityLevel
+  is_completed?: boolean
+}
+
+export type TasksSectionErrors = {
+  assignments: string | null
+  tasks: string | null
+}
+
 export type Semester = {
   id: string
   user_id: string
