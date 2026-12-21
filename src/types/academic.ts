@@ -164,6 +164,43 @@ export type TasksSectionErrors = {
   tasks: string | null
 }
 
+export type CalendarItemCategory =
+  | 'lecture'
+  | 'assignment'
+  | 'task'
+  | 'exam'
+  | 'revision'
+  | 'holiday'
+  | 'event'
+  | 'milestone'
+
+export type CalendarEvent = {
+  id: string
+  user_id: string
+  semester_id: string
+  title: string
+  event_date: string // YYYY-MM-DD
+  start_time: string | null // Normalized HH:MM
+  end_time: string | null // Normalized HH:MM
+  description: string | null
+  category: string
+  color: string | null
+  is_completed: boolean
+  created_at: string
+}
+
+export type CalendarEventInput = {
+  semester_id: string
+  title: string
+  event_date: string // YYYY-MM-DD
+  start_time: string | null
+  end_time: string | null
+  description: string | null
+  category: string
+  color: string | null
+  is_completed?: boolean
+}
+
 export type Semester = {
   id: string
   user_id: string
