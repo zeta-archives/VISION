@@ -19,6 +19,9 @@ import {
 import { useAcademic } from '../contexts/AcademicContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { useAcademicsData } from '../hooks/useAcademicsData'
+import { useTasksData } from '../hooks/useTasksData'
+import { exportAccountBackupJson, openPrintableSemesterReport } from '../services/export'
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
@@ -30,8 +33,17 @@ export function SettingsPage() {
     updateDefaultAttendanceTarget,
     deleteAccount,
   } = useAuth()
-  const { activeSemester, subjects, error: academicError } = useAcademic()
+  const { activeSemester, subjects, lectures, error: academicError } = useAcademic()
+  const { topics, revisions, assessments } = useAcademicsData()
+  const { assignments, tasks } = useTasksData()
   const navigate = useNavigate()
+
+  const [exportingJson, setExportingJson] = useState(false)
+  const [exportingReport, setExportingReport] = useState(false)
+  const [exportFeedback, setExportFeedback] = useState<{
+    tone: 'primary' | 'error'
+    text: string
+  } | null>(null)
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
@@ -117,6 +129,59 @@ export function SettingsPage() {
     setDeleteModalOpen(false)
     setDeleteConfirmText('')
     setDeleteError(null)
+  }
+
+  const handleExportJson = async () => {
+    if (!user) return
+    setExportFeedback(null)
+    setExportingJson(true)
+    const result = await exportAccountBackupJson(user.id, activeSemester?.id ?? null)
+    setExportingJson(false)
+    if (result.error || !result.data) {
+      setExportFeedback({
+        tone: 'error',
+        text: `Backup failed: ${result.error ?? 'Unknown error.'}`,
+      })
+      return
+    }
+    setExportFeedback({
+      tone: 'primary',
+      text: `Downloaded ${result.data.filename} (${result.data.rowCount} records across 13 tables).`,
+    })
+  }
+
+  const handleExportReport = () => {
+    if (!activeSemester) {
+      setExportFeedback({
+        tone: 'error',
+        text: 'Create and activate a semester first to generate a semester report.',
+      })
+      return
+    }
+    setExportFeedback(null)
+    setExportingReport(true)
+    const result = openPrintableSemesterReport({
+      userName: displayName,
+      userEmail: displayEmail,
+      defaultTarget: persistedTarget,
+      semester: activeSemester,
+      subjects,
+      lectures,
+      topics,
+      assignments,
+      tasks,
+      revisions,
+      assessments,
+    })
+    setExportingReport(false)
+    if (result.error) {
+      setExportFeedback({ tone: 'error', text: result.error })
+    } else {
+      setExportFeedback({
+        tone: 'primary',
+        text: 'Opened print preview — choose "Save as PDF" to download your report.',
+      })
+    }
   }
 
   const handleDeleteAccount = async () => {
@@ -344,15 +409,37 @@ export function SettingsPage() {
               Export &amp; Backup
             </h2>
             <p className="mt-1 text-[13px] text-[var(--vision-text-muted)]">
-              Download your semester data as JSON backup or export a PDF semester summary in a later phase.
+              Download a full JSON backup of all 13 account tables or open a printable semester summary report (Save as PDF via your browser).
             </p>
           </div>
+          {exportFeedback && (
+            <div
+              role={exportFeedback.tone === 'error' ? 'alert' : 'status'}
+              className={`vision-glass-row px-3.5 py-2.5 text-[12px] ${
+                exportFeedback.tone === 'error'
+                  ? 'border-[var(--vision-error-border)] bg-[var(--vision-error-soft)] text-[var(--vision-error)]'
+                  : 'border-[var(--vision-primary-border)] bg-[var(--vision-primary-soft)] text-[var(--vision-text)]'
+              }`}
+            >
+              {exportFeedback.text}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2.5">
-            <Button variant="secondary" icon="download" disabled>
-              Export JSON Backup
+            <Button
+              variant="secondary"
+              icon="download"
+              disabled={!user || exportingJson}
+              onClick={handleExportJson}
+            >
+              {exportingJson ? 'Exporting...' : 'Export JSON Backup'}
             </Button>
-            <Button variant="secondary" icon="picture_as_pdf" disabled>
-              Semester Report (PDF)
+            <Button
+              variant="secondary"
+              icon="picture_as_pdf"
+              disabled={!activeSemester || exportingReport}
+              onClick={handleExportReport}
+            >
+              {exportingReport ? 'Preparing...' : 'Semester Report (PDF)'}
             </Button>
           </div>
         </GlassCard>
